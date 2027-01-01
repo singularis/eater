@@ -233,7 +233,7 @@ class ThemeService: ObservableObject {
     // calls were hanging the UI. Play only after the player is retained.
     Task.detached { [weak self] in
       guard let player = ThemeService.makePlayer(named: soundName) else { return }
-      await MainActor.run {
+      await MainActor.run { [weak self] in
         guard let self else { return }
         self.audioPlayer?.stop()
         self.audioPlayer = player

@@ -154,7 +154,7 @@ class GRPCService {
   }
 
   func fetchScanStatus(scanId: String, completion: @escaping (ScanStatus?) -> Void) {
-    guard var request = createRequest(
+    guard let request = createRequest(
       endpoint: "scan_status?scan_id=\(scanId)", httpMethod: "GET", timeout: 5)
     else {
       completion(nil)

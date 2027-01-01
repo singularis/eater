@@ -1475,7 +1475,7 @@ struct ContentView: View {
   }
 
   private func submitManualFoodName(time: Int64, imageId: String, newName: String) {
-    guard let userEmail = authService.userEmail else {
+    guard authService.userEmail != nil else {
       AlertHelper.showAlert(
         title: loc("common.error", "Error"),
         message: loc(
