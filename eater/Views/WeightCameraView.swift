@@ -50,15 +50,11 @@ struct WeightCameraView: UIViewControllerRepresentable {
         onAccepted: {
           picker.dismiss(animated: true)
         },
-        onDone: { [weak self] in
+        onDone: {
           picker.dismiss(animated: true)
-          StatisticsService.shared.invalidateDay()
-          self?.parent.onPhotoSuccess?()
         },
-        onFailed: { [weak self] code in
+        onFailed: { _ in
           picker.dismiss(animated: true)
-          FoodScanTracker.presentFailure(code: code, weight: true)
-          self?.parent.onPhotoFailure?()
         }
       )
     }

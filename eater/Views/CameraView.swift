@@ -81,17 +81,11 @@ struct CameraView: UIViewControllerRepresentable {
         onAccepted: {
           picker.dismiss(animated: true)
         },
-        onDone: { [weak self] in
+        onDone: {
           picker.dismiss(animated: true)
-          HapticsService.shared.success()
-          self?.uploadTap = Date()
-          self?.handlePhotoSuccess()
         },
-        onFailed: { [weak self] code in
+        onFailed: { _ in
           picker.dismiss(animated: true)
-          FoodScanTracker.presentFailure(code: code, weight: false)
-          HapticsService.shared.error()
-          self?.handlePhotoFailure()
         }
       )
     }
@@ -242,17 +236,11 @@ struct PhotoLibraryView: UIViewControllerRepresentable {
         onAccepted: {
           picker.dismiss(animated: true)
         },
-        onDone: { [weak self] in
+        onDone: {
           picker.dismiss(animated: true)
-          HapticsService.shared.success()
-          self?.uploadTap = Date()
-          self?.handlePhotoSuccess()
         },
-        onFailed: { [weak self] code in
+        onFailed: { _ in
           picker.dismiss(animated: true)
-          FoodScanTracker.presentFailure(code: code, weight: false)
-          HapticsService.shared.error()
-          self?.handlePhotoFailure()
         }
       )
     }

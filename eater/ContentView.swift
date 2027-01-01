@@ -282,7 +282,13 @@ struct ContentView: View {
         } else if kind == "text" {
           nav.noteTypedFoodSuccess(dishName: note.userInfo?["dishName"] as? String ?? "")
         } else {
-          nav.notePhotoSuccess()
+          if let mealTime = note.userInfo?["mealTime"] as? Int64 {
+            ProductStorageService.shared.fetchAndProcessProducts(tempImageTime: mealTime) { _, _, _, _, _, _ in
+              DispatchQueue.main.async { nav.notePhotoSuccess() }
+            }
+          } else {
+            nav.notePhotoSuccess()
+          }
         }
       }
       .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FoodScanFailed"))) { _ in

@@ -335,14 +335,12 @@ final class FoodScanTracker {
         }
         if status.state == "done" {
           DispatchQueue.main.async {
-            if let onDone {
-              onDone(status.dishName)
+            // The camera sheet is already closed, so its coordinator may be gone.
+            // Finish from the saved scan, not from that callback.
+            if scan.kind == .food || scan.kind == .weight {
+              self.finishOnScreen(scan, dishName: status.dishName, failed: nil)
             } else {
-              NotificationCenter.default.post(
-                name: NSNotification.Name("FoodScanFinished"),
-                object: nil,
-                userInfo: ["kind": scan.kind.rawValue, "mealTime": scan.mealTime, "dishName": status.dishName]
-              )
+              onDone?(status.dishName)
             }
           }
           self.remove(scanId)
@@ -353,11 +351,10 @@ final class FoodScanTracker {
           self.remove(scanId)
           self.finishPoll(scanId)
           DispatchQueue.main.async {
-            if let onFailed {
-              onFailed(status.errorCode)
+            if scan.kind == .food || scan.kind == .weight {
+              self.finishOnScreen(scan, dishName: "", failed: status.errorCode)
             } else {
-              FoodScanTracker.presentFailure(code: status.errorCode, weight: scan.kind == .weight)
-              NotificationCenter.default.post(name: NSNotification.Name("FoodScanFailed"), object: nil)
+              onFailed?(status.errorCode)
             }
           }
           return
@@ -371,7 +368,13 @@ final class FoodScanTracker {
               self.remove(scanId)
             }
             self.finishPoll(scanId)
-            DispatchQueue.main.async { onFailed?("timeout") }
+            DispatchQueue.main.async {
+              if scan.kind == .food || scan.kind == .weight {
+                self.finishOnScreen(scan, dishName: "", failed: "timeout")
+              } else {
+                onFailed?("timeout")
+              }
+            }
             return
           }
         }
@@ -379,6 +382,34 @@ final class FoodScanTracker {
       }
     }
     step()
+  }
+
+  private func finishOnScreen(_ scan: Pending, dishName: String, failed: String?) {
+    if let failed {
+      if scan.kind == .food {
+        _ = ImageStorageService.shared.deleteTemporaryImage(forTime: scan.mealTime)
+      }
+      Self.presentFailure(code: failed, weight: scan.kind == .weight)
+      NotificationCenter.default.post(name: NSNotification.Name("FoodScanFailed"), object: nil)
+      return
+    }
+    if scan.kind == .food {
+      ProductStorageService.shared.fetchAndProcessProducts(tempImageTime: scan.mealTime) { _, _, _, _, _, _ in
+        DispatchQueue.main.async {
+          NotificationCenter.default.post(
+            name: NSNotification.Name("FoodScanFinished"),
+            object: nil,
+            userInfo: ["kind": scan.kind.rawValue, "mealTime": scan.mealTime, "dishName": dishName]
+          )
+        }
+      }
+      return
+    }
+    NotificationCenter.default.post(
+      name: NSNotification.Name("FoodScanFinished"),
+      object: nil,
+      userInfo: ["kind": scan.kind.rawValue, "mealTime": scan.mealTime, "dishName": dishName]
+    )
   }
 
   private func finishPoll(_ scanId: String) {
