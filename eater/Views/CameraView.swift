@@ -65,24 +65,9 @@ struct CameraView: UIViewControllerRepresentable {
       // Show loading overlay on top of picker instead of dismissing
       showLoadingOverlay(on: picker)
 
-      // Calculate timestamp. If targetDate is set (backdating), force it to Noon UTC to avoid timezone issues on backend.
-      let dateToUse: Date
-      if let targetTitle = parent.targetDate {
-          let components = Calendar.current.dateComponents([.year, .month, .day], from: targetTitle)
-          var utcComponents = DateComponents()
-          utcComponents.year = components.year
-          utcComponents.month = components.month
-          utcComponents.day = components.day
-          utcComponents.hour = 12
-          utcComponents.minute = 0
-          utcComponents.second = 0
-          utcComponents.timeZone = TimeZone(abbreviation: "UTC")
-          dateToUse = Calendar(identifier: .gregorian).date(from: utcComponents) ?? targetTitle
-      } else {
-          dateToUse = Date()
-      }
-      
-      let currentTimeMillis = Int64(dateToUse.timeIntervalSince1970 * 1000)
+      let currentTimeMillis =
+        parent.targetDate.map { AppNavigation.backdatedTimestampMillis(for: $0) }
+        ?? Int64(Date().timeIntervalSince1970 * 1000)
       temporaryTimestamp = currentTimeMillis
 
       let imageSaved = ImageStorageService.shared.saveTemporaryImage(
@@ -91,23 +76,24 @@ struct CameraView: UIViewControllerRepresentable {
         // Failed to save temporary image locally
       }
 
-      GRPCService().sendPhoto(
-        image: image, photoType: parent.photoType, timestampMillis: currentTimeMillis
-      ) { [weak self] success in
-        DispatchQueue.main.async {
-          // Dismiss picker now that processing is complete
+      FoodScanTracker.shared.submitPhoto(
+        image: image, photoType: parent.photoType, mealTime: currentTimeMillis,
+        onAccepted: {
           picker.dismiss(animated: true)
-
-          if success {
-            HapticsService.shared.success()
-            self?.uploadTap = Date()
-            self?.handlePhotoSuccess()
-          } else {
-            HapticsService.shared.error()
-            self?.handlePhotoFailure()
-          }
+        },
+        onDone: { [weak self] in
+          picker.dismiss(animated: true)
+          HapticsService.shared.success()
+          self?.uploadTap = Date()
+          self?.handlePhotoSuccess()
+        },
+        onFailed: { [weak self] code in
+          picker.dismiss(animated: true)
+          FoodScanTracker.presentFailure(code: code, weight: false)
+          HapticsService.shared.error()
+          self?.handlePhotoFailure()
         }
-      }
+      )
     }
 
     private func showLoadingOverlay(on picker: UIImagePickerController) {
@@ -240,24 +226,9 @@ struct PhotoLibraryView: UIViewControllerRepresentable {
       // Show loading overlay on top of picker instead of dismissing
       showLoadingOverlay(on: picker)
 
-      // Calculate timestamp. If targetDate is set (backdating), force it to Noon UTC to avoid timezone issues on backend.
-      let dateToUse: Date
-      if let targetTitle = parent.targetDate {
-          let components = Calendar.current.dateComponents([.year, .month, .day], from: targetTitle)
-          var utcComponents = DateComponents()
-          utcComponents.year = components.year
-          utcComponents.month = components.month
-          utcComponents.day = components.day
-          utcComponents.hour = 12
-          utcComponents.minute = 0
-          utcComponents.second = 0
-          utcComponents.timeZone = TimeZone(abbreviation: "UTC")
-          dateToUse = Calendar(identifier: .gregorian).date(from: utcComponents) ?? targetTitle
-      } else {
-          dateToUse = Date()
-      }
-
-      let currentTimeMillis = Int64(dateToUse.timeIntervalSince1970 * 1000)
+      let currentTimeMillis =
+        parent.targetDate.map { AppNavigation.backdatedTimestampMillis(for: $0) }
+        ?? Int64(Date().timeIntervalSince1970 * 1000)
       temporaryTimestamp = currentTimeMillis
 
       let imageSaved = ImageStorageService.shared.saveTemporaryImage(
@@ -266,23 +237,24 @@ struct PhotoLibraryView: UIViewControllerRepresentable {
         // Failed to save temporary image locally
       }
 
-      GRPCService().sendPhoto(
-        image: image, photoType: parent.photoType, timestampMillis: currentTimeMillis
-      ) { [weak self] success in
-        DispatchQueue.main.async {
-          // Dismiss picker now that processing is complete
+      FoodScanTracker.shared.submitPhoto(
+        image: image, photoType: parent.photoType, mealTime: currentTimeMillis,
+        onAccepted: {
           picker.dismiss(animated: true)
-
-          if success {
-            HapticsService.shared.success()
-            self?.uploadTap = Date()
-            self?.handlePhotoSuccess()
-          } else {
-            HapticsService.shared.error()
-            self?.handlePhotoFailure()
-          }
+        },
+        onDone: { [weak self] in
+          picker.dismiss(animated: true)
+          HapticsService.shared.success()
+          self?.uploadTap = Date()
+          self?.handlePhotoSuccess()
+        },
+        onFailed: { [weak self] code in
+          picker.dismiss(animated: true)
+          FoodScanTracker.presentFailure(code: code, weight: false)
+          HapticsService.shared.error()
+          self?.handlePhotoFailure()
         }
-      }
+      )
     }
 
     private func showLoadingOverlay(on picker: UIImagePickerController) {

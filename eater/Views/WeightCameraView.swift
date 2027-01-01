@@ -44,20 +44,23 @@ struct WeightCameraView: UIViewControllerRepresentable {
       // Show loading overlay on top of picker instead of dismissing immediately
       showLoadingOverlay(on: picker)
 
-      GRPCService().sendPhoto(image: image, photoType: "weight_prompt") { [weak self] success in
-        DispatchQueue.main.async {
-          // Dismiss picker after processing is complete
+      let mealTime = Int64(Date().timeIntervalSince1970 * 1000)
+      FoodScanTracker.shared.submitPhoto(
+        image: image, photoType: "weight_prompt", mealTime: mealTime,
+        onAccepted: {
           picker.dismiss(animated: true)
-
-          if success {
-            // Clear today's statistics cache since weight was updated
-            StatisticsService.shared.invalidateDay()
-            self?.parent.onPhotoSuccess?()
-          } else {
-            self?.parent.onPhotoFailure?()
-          }
+        },
+        onDone: { [weak self] in
+          picker.dismiss(animated: true)
+          StatisticsService.shared.invalidateDay()
+          self?.parent.onPhotoSuccess?()
+        },
+        onFailed: { [weak self] code in
+          picker.dismiss(animated: true)
+          FoodScanTracker.presentFailure(code: code, weight: true)
+          self?.parent.onPhotoFailure?()
         }
-      }
+      )
     }
 
     private func showLoadingOverlay(on picker: UIImagePickerController) {

@@ -83,6 +83,7 @@ final class AppNavigation: ObservableObject {
   private var toastHideTask: Task<Void, Never>?
 
   func openCamera() {
+    if FoodScanTracker.shared.hasFoodScan { return }
     pendingCaptureIsUpload = false
     backdatingForTypedFood = false
     if !KeychainHelper.shared.getBool("hasSeenCameraTutorial") {
@@ -98,6 +99,7 @@ final class AppNavigation: ObservableObject {
   }
 
   func openPhotoLibrary() {
+    if FoodScanTracker.shared.hasFoodScan { return }
     pendingCaptureIsUpload = true
     backdatingForTypedFood = false
     if !KeychainHelper.shared.getBool("hasSeenCameraTutorial") {
@@ -118,6 +120,7 @@ final class AppNavigation: ObservableObject {
 
   /// Typed food asks the same past-date question as a photo.
   func openTypeFood() {
+    if FoodScanTracker.shared.hasFoodScan { return }
     if needsBackdatingConfirm {
       backdatingForTypedFood = true
       presentBackdatingPrompt()
@@ -169,6 +172,9 @@ final class AppNavigation: ObservableObject {
     utc.month = components.month
     utc.day = components.day
     utc.hour = 12
+    let now = Calendar.current.dateComponents([.minute, .second], from: Date())
+    utc.minute = now.minute
+    utc.second = now.second
     utc.timeZone = TimeZone(abbreviation: "UTC")
     let date = Calendar(identifier: .gregorian).date(from: utc) ?? day
     return Int64(date.timeIntervalSince1970 * 1000)

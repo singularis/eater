@@ -23,6 +23,7 @@ struct AppNameApp: App {
               if let email = authService.userEmail {
                 ProfileLocalStore.shared.restore(email: email)
               }
+              FoodScanTracker.shared.resume()
             }
         } else {
           LoginView()

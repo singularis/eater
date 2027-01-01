@@ -134,13 +134,83 @@ class GRPCService {
     }
   }
 
+  enum ScanSubmit {
+    case accepted
+    case finished
+    case rejected(String)
+    case network
+  }
+
+  struct ScanStatus {
+    var state: String
+    var errorCode: String
+    var dishName: String
+    var unknown: Bool
+    var unauthorized: Bool
+  }
+
+  func fetchScanStatus(scanId: String, completion: @escaping (ScanStatus?) -> Void) {
+    guard var request = createRequest(
+      endpoint: "scan_status?scan_id=\(scanId)", httpMethod: "GET", timeout: 5)
+    else {
+      completion(nil)
+      return
+    }
+    sendRequest(request: request, retriesLeft: 0) { data, response, error in
+      if error != nil {
+        completion(nil)
+        return
+      }
+      guard let http = response as? HTTPURLResponse else {
+        completion(nil)
+        return
+      }
+      if http.statusCode == 401 {
+        completion(ScanStatus(state: "", errorCode: "", dishName: "", unknown: false, unauthorized: true))
+        return
+      }
+      if http.statusCode == 404 {
+        completion(ScanStatus(state: "unknown", errorCode: "", dishName: "", unknown: true, unauthorized: false))
+        return
+      }
+      guard http.statusCode == 200, let data = data,
+        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+      else {
+        completion(nil)
+        return
+      }
+      completion(
+        ScanStatus(
+          state: json["status"] as? String ?? "",
+          errorCode: json["error_code"] as? String ?? "",
+          dishName: json["dish_name"] as? String ?? "",
+          unknown: false,
+          unauthorized: false
+        ))
+    }
+  }
+
   func sendPhoto(
     image: UIImage, photoType: String, timestampMillis: Int64? = nil,
     completion: @escaping (Bool) -> Void
   ) {
+    sendPhoto(image: image, photoType: photoType, timestampMillis: timestampMillis, scanId: nil) { result in
+      switch result {
+      case .finished, .accepted:
+        completion(true)
+      case .rejected, .network:
+        completion(false)
+      }
+    }
+  }
+
+  func sendPhoto(
+    image: UIImage, photoType: String, timestampMillis: Int64? = nil, scanId: String?,
+    submit: @escaping (ScanSubmit) -> Void
+  ) {
     let uploadImage = image.downscaledForUpload()
     guard let imageData = uploadImage.jpegData(compressionQuality: 0.8) else {
-      completion(false)
+      submit(.network)
       return
     }
 
@@ -165,31 +235,40 @@ class GRPCService {
         var request = createRequest(
           endpoint: "eater_receive_photo", httpMethod: "POST", body: serializedData, timeout: 30.0)
       else {
-        completion(false)
+        submit(.network)
         return
       }
       request.addValue("application/protobuf", forHTTPHeaderField: "Content-Type")
+      if let scanId = scanId {
+        request.addValue(scanId, forHTTPHeaderField: "X-Scan-Id")
+      }
 
       sendRequest(request: request, retriesLeft: 0) { data, response, error in
         if error != nil {
-          DispatchQueue.main.async {
-            if photoType == "weight_prompt" {
-              AlertHelper.showAlert(
-                title: loc("error.network.title", "Connection Error"),
-                message: loc("error.network.generic", "We are sorry. Network connection. Please try later.")
-              )
-            } else {
-              AlertHelper.showAlert(
-                title: loc("error.network.title", "Connection Error"),
-                message: loc("error.network.food_timeout", "We are sorry. Network connection. Please try later. And eat healthy food!")
-              )
+          if scanId == nil {
+            DispatchQueue.main.async {
+              if photoType == "weight_prompt" {
+                AlertHelper.showAlert(
+                  title: loc("error.network.title", "Connection Error"),
+                  message: loc("error.network.generic", "We are sorry. Network connection. Please try later.")
+                )
+              } else {
+                AlertHelper.showAlert(
+                  title: loc("error.network.title", "Connection Error"),
+                  message: loc("error.network.food_timeout", "We are sorry. Network connection. Please try later. And eat healthy food!")
+                )
+              }
             }
           }
-          completion(false)
+          submit(.network)
           return
         }
 
         if let response = response as? HTTPURLResponse {
+          if response.statusCode == 202 {
+            submit(.accepted)
+            return
+          }
 
           if response.statusCode >= 200, response.statusCode < 300 {
             // Success case - but still check for error messages in response body
@@ -198,61 +277,63 @@ class GRPCService {
               if lowerText.contains("error") || lowerText.contains("not a")
                 || lowerText.contains("invalid")
               {
-                DispatchQueue.main.async {
-                  if photoType == "weight_prompt" {
-                    AlertHelper.showAlert(
-                      title: loc("error.scale.title", "Scale Not Recognized"),
-                      message: loc(
-                        "error.scale.msg",
-                        "We couldn't read your weight scale. Please make sure:\n• The scale display shows a clear number\n• The lighting is good\n• The scale is on a flat surface\n• Take the photo straight on"
-                      ))
-                  } else {
-                    AlertHelper.showAlert(
-                      title: loc("error.food.title", "Food Not Recognized"),
-                      message: loc(
-                        "error.food.msg",
-                        "We couldn't identify the food in your photo. Please try taking another photo with better lighting and make sure the food is clearly visible."
-                      ))
+                if scanId == nil {
+                  DispatchQueue.main.async {
+                    if photoType == "weight_prompt" {
+                      AlertHelper.showAlert(
+                        title: loc("error.scale.title", "Scale Not Recognized"),
+                        message: loc(
+                          "error.scale.msg",
+                          "We couldn't read your weight scale. Please make sure:\n• The scale display shows a clear number\n• The lighting is good\n• The scale is on a flat surface\n• Take the photo straight on"
+                        ))
+                    } else {
+                      AlertHelper.showAlert(
+                        title: loc("error.food.title", "Food Not Recognized"),
+                        message: loc(
+                          "error.food.msg",
+                          "We couldn't identify the food in your photo. Please try taking another photo with better lighting and make sure the food is clearly visible."
+                        ))
+                    }
                   }
                 }
-                completion(false)
+                submit(.rejected("not_food"))
               } else {
-                completion(true)
+                submit(.finished)
               }
             } else {
-              completion(true)
+              submit(.finished)
             }
           } else {
             if Self.presentDailyLimitIfNeeded(data: data, statusCode: response.statusCode) {
-              completion(false)
+              submit(.rejected("daily_limit"))
               return
             }
-            // ANY non-2xx status code - ALWAYS show popup
-            DispatchQueue.main.async {
-
-              if photoType == "weight_prompt" {
-                AlertHelper.showAlert(
-                  title: loc("error.scale.title", "Scale Not Recognized"),
-                  message: loc(
-                    "error.scale.msg",
-                    "We couldn't read your weight scale. Please make sure:\n• The scale display shows a clear number\n• The lighting is good\n• The scale is on a flat surface\n• Take the photo straight on"
-                  ))
-              } else {
-                AlertHelper.showAlert(
-                  title: loc("error.food.title", "Food Not Recognized"),
-                  message: loc(
-                    "error.food.msg",
-                    "We couldn't identify the food in your photo. Please try taking another photo with better lighting and make sure the food is clearly visible."
-                  ))
+            if scanId == nil {
+              DispatchQueue.main.async {
+                if photoType == "weight_prompt" {
+                  AlertHelper.showAlert(
+                    title: loc("error.scale.title", "Scale Not Recognized"),
+                    message: loc(
+                      "error.scale.msg",
+                      "We couldn't read your weight scale. Please make sure:\n• The scale display shows a clear number\n• The lighting is good\n• The scale is on a flat surface\n• Take the photo straight on"
+                    ))
+                } else {
+                  AlertHelper.showAlert(
+                    title: loc("error.food.title", "Food Not Recognized"),
+                    message: loc(
+                      "error.food.msg",
+                      "We couldn't identify the food in your photo. Please try taking another photo with better lighting and make sure the food is clearly visible."
+                    ))
+                }
               }
             }
-            completion(false)
+            submit(.rejected("not_food"))
           }
         }
       }
 
     } catch {
-      completion(false)
+      submit(.network)
     }
   }
 
@@ -260,7 +341,20 @@ class GRPCService {
   func sendFoodText(
     text: String, timestampMillis: Int64? = nil, completion finish: @escaping (Bool, String) -> Void
   ) {
-    let completion: (Bool) -> Void = { finish($0, "") }
+    sendFoodText(text: text, timestampMillis: timestampMillis, scanId: nil) { result, dishName in
+      switch result {
+      case .finished, .accepted:
+        finish(true, dishName)
+      case .rejected, .network:
+        finish(false, "")
+      }
+    }
+  }
+
+  func sendFoodText(
+    text: String, timestampMillis: Int64? = nil, scanId: String?,
+    submit finish: @escaping (ScanSubmit, String) -> Void
+  ) {
     let timestamp: String
     if let timestampMillis = timestampMillis {
       let date = Date(timeIntervalSince1970: TimeInterval(timestampMillis) / 1000)
@@ -279,13 +373,63 @@ class GRPCService {
         var request = createRequest(
           endpoint: "eater_receive_text", httpMethod: "POST", body: serializedData, timeout: 70.0)
       else {
-        completion(false)
+        finish(.network, "")
         return
       }
       request.addValue("application/protobuf", forHTTPHeaderField: "Content-Type")
+      if let scanId = scanId {
+        request.addValue(scanId, forHTTPHeaderField: "X-Scan-Id")
+      }
 
       sendRequest(request: request, retriesLeft: 0) { data, response, error in
         if error != nil {
+          if scanId == nil {
+            DispatchQueue.main.async {
+              AlertHelper.showAlert(
+                title: loc("error.network.title", "Connection Error"),
+                message: loc(
+                  "error.network.food_timeout",
+                  "We are sorry. Network connection. Please try later. And eat healthy food!")
+              )
+            }
+          }
+          finish(.network, "")
+          return
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+          finish(.network, "")
+          return
+        }
+
+        if http.statusCode == 202 {
+          finish(.accepted, "")
+          return
+        }
+
+        if !(200..<300).contains(http.statusCode),
+          Self.presentDailyLimitIfNeeded(data: data, statusCode: http.statusCode)
+        {
+          finish(.rejected("daily_limit"), "")
+          return
+        }
+
+        // A 200 body is a FoodTextResponse, including failures. Never treat 200 alone as done.
+        if let data = data, let parsed = try? Eater_FoodTextResponse(serializedBytes: data) {
+          if parsed.success {
+            finish(.finished, parsed.dishName)
+            return
+          }
+          if scanId == nil {
+            DispatchQueue.main.async {
+              Self.presentFoodTextError(parsed)
+            }
+          }
+          finish(.rejected(parsed.errorCode), "")
+          return
+        }
+
+        if scanId == nil {
           DispatchQueue.main.async {
             AlertHelper.showAlert(
               title: loc("error.network.title", "Connection Error"),
@@ -294,46 +438,11 @@ class GRPCService {
                 "We are sorry. Network connection. Please try later. And eat healthy food!")
             )
           }
-          completion(false)
-          return
         }
-
-        guard let http = response as? HTTPURLResponse else {
-          completion(false)
-          return
-        }
-
-        if !(200..<300).contains(http.statusCode),
-          Self.presentDailyLimitIfNeeded(data: data, statusCode: http.statusCode)
-        {
-          completion(false)
-          return
-        }
-
-        if let data = data, let parsed = try? Eater_FoodTextResponse(serializedBytes: data) {
-          if parsed.success {
-            finish(true, parsed.dishName)
-            return
-          }
-          DispatchQueue.main.async {
-            Self.presentFoodTextError(parsed)
-          }
-          completion(false)
-          return
-        }
-
-        DispatchQueue.main.async {
-          AlertHelper.showAlert(
-            title: loc("error.network.title", "Connection Error"),
-            message: loc(
-              "error.network.food_timeout",
-              "We are sorry. Network connection. Please try later. And eat healthy food!")
-          )
-        }
-        completion(false)
+        finish(.network, "")
       }
     } catch {
-      completion(false)
+      finish(.network, "")
     }
   }
 
@@ -575,6 +684,30 @@ class GRPCService {
     manualFoodName: String = "",
     completion: @escaping (Bool) -> Void
   ) {
+    modifyFoodRecord(
+      time: time, userEmail: userEmail, percentage: percentage, isTryManually: isTryManually,
+      imageId: imageId, addedSugarTsp: addedSugarTsp, manualFoodName: manualFoodName, scanId: nil
+    ) { result in
+      switch result {
+      case .finished, .accepted:
+        completion(true)
+      case .rejected, .network:
+        completion(false)
+      }
+    }
+  }
+
+  func modifyFoodRecord(
+    time: Int64,
+    userEmail: String,
+    percentage: Int32,
+    isTryManually: Bool = false,
+    imageId: String = "",
+    addedSugarTsp: Float = 0,
+    manualFoodName: String = "",
+    scanId: String?,
+    scanCompletion completion: @escaping (ScanSubmit) -> Void
+  ) {
     var modifyFoodRequest = Eater_ModifyFoodRecordRequest()
     modifyFoodRequest.time = time
     modifyFoodRequest.userEmail = userEmail
@@ -591,32 +724,39 @@ class GRPCService {
         var request = createRequest(
           endpoint: "modify_food_record", httpMethod: "POST", body: requestBody)
       else {
-        completion(false)
+        completion(.network)
         return
       }
       request.addValue("application/protobuf", forHTTPHeaderField: "Content-Type")
+      if let scanId = scanId {
+        request.addValue(scanId, forHTTPHeaderField: "X-Scan-Id")
+      }
 
       sendRequest(request: request, retriesLeft: 0) { data, response, error in
         if error != nil {
-          completion(false)
+          completion(.network)
           return
         }
 
         if let response = response as? HTTPURLResponse {
+          if response.statusCode == 202 {
+            completion(.accepted)
+            return
+          }
           if response.statusCode == 200, let data = data {
             do {
               let modifyFoodResponse = try Eater_ModifyFoodRecordResponse(serializedBytes: data)
-              completion(modifyFoodResponse.success)
+              completion(modifyFoodResponse.success ? .finished : .rejected("model_error"))
             } catch {
-              completion(false)
+              completion(.network)
             }
           } else {
-            completion(false)
+            completion(.rejected("model_error"))
           }
         }
       }
     } catch {
-      completion(false)
+      completion(.network)
     }
   }
 
@@ -674,6 +814,23 @@ class GRPCService {
     newName: String,
     completion: @escaping (Bool) -> Void
   ) {
+    renameFood(time: time, userEmail: userEmail, newName: newName, scanId: nil) { result in
+      switch result {
+      case .finished, .accepted:
+        completion(true)
+      case .rejected, .network:
+        completion(false)
+      }
+    }
+  }
+
+  func renameFood(
+    time: Int64,
+    userEmail: String,
+    newName: String,
+    scanId: String?,
+    completion: @escaping (ScanSubmit) -> Void
+  ) {
     let payload: [String: Any] = [
       "time": time,
       "user_email": userEmail,
@@ -681,42 +838,49 @@ class GRPCService {
     ]
 
     guard let body = try? JSONSerialization.data(withJSONObject: payload, options: []) else {
-      completion(false)
+      completion(.network)
       return
     }
 
     guard var request = createRequest(
       endpoint: "modify_food_manual", httpMethod: "POST", body: body)
     else {
-      completion(false)
+      completion(.network)
       return
     }
     request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+    if let scanId = scanId {
+      request.addValue(scanId, forHTTPHeaderField: "X-Scan-Id")
+    }
 
-    sendRequest(request: request, retriesLeft: maxRetries) { data, response, error in
+    // A scan ID makes a retry safe. Without one, keep the old retry behaviour.
+    sendRequest(request: request, retriesLeft: scanId == nil ? maxRetries : 0) { data, response, error in
       if error != nil {
-        completion(false)
+        completion(.network)
         return
       }
 
       if let response = response as? HTTPURLResponse {
+        if response.statusCode == 202 {
+          completion(.accepted)
+          return
+        }
         if response.statusCode >= 200 && response.statusCode < 300 {
-          // If backend returns JSON with success flag, respect it; otherwise assume OK on 2xx.
           if let data = data,
             let json = try? JSONSerialization.jsonObject(with: data, options: []) as? [
               String: Any
             ],
             let success = json["success"] as? Bool
           {
-            completion(success)
+            completion(success ? .finished : .rejected("model_error"))
           } else {
-            completion(true)
+            completion(.finished)
           }
         } else {
-          completion(false)
+          completion(.rejected("model_error"))
         }
       } else {
-        completion(false)
+        completion(.network)
       }
     }
   }

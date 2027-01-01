@@ -208,13 +208,22 @@ struct TypeFoodSheet: View {
     guard canSubmit else { return }
     HapticsService.shared.mediumImpact()
     isSubmitting = true
-    GRPCService().sendFoodText(text: trimmedText, timestampMillis: timestampMillis) { success, dishName in
-      DispatchQueue.main.async {
+    let mealTime = timestampMillis ?? Int64(Date().timeIntervalSince1970 * 1000)
+    FoodScanTracker.shared.submitText(
+      text: trimmedText, mealTime: mealTime,
+      onAccepted: {
         isSubmitting = false
-        if success {
-          onSuccess(dishName)
-        }
+        AppNavigation.shared.beginPendingMeal(image: nil)
+        dismiss()
+      },
+      onDone: { dishName in
+        isSubmitting = false
+        onSuccess(dishName)
+      },
+      onFailed: { code in
+        isSubmitting = false
+        FoodScanTracker.presentFailure(code: code, weight: false)
       }
-    }
+    )
   }
 }

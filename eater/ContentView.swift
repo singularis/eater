@@ -269,11 +269,32 @@ struct ContentView: View {
       .onChange(of: selectedDate) { _, _ in
         syncMealNav()
       }
+      .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FoodScanFinished"))) { note in
+        let kind = note.userInfo?["kind"] as? String ?? ""
+        if kind == "weight" {
+          StatisticsService.shared.invalidateDay()
+          ProductStorageService.shared.clearCache()
+          nav.noteWeightSuccess()
+        } else if kind == "tryManual" {
+          ProductStorageService.shared.clearCache()
+          returnToToday()
+        } else if kind == "text" {
+          nav.noteTypedFoodSuccess(dishName: note.userInfo?["dishName"] as? String ?? "")
+        } else {
+          nav.notePhotoSuccess()
+        }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FoodScanFailed"))) { _ in
+        nav.clearPendingMeal()
+        nav.isLoadingWeightPhoto = false
+        deletingProductTime = nil
+      }
       .onChange(of: scenePhase) { _, newPhase in
         if newPhase == .active {
           AppSettingsService.shared.followSystemTextSize()
           NotificationService.shared.rescheduleIfEnabled()
           Task { await appleHealth.refresh(dayISO: currentActivitiesDateISO()) }
+          FoodScanTracker.shared.resume()
         }
         if newPhase == .inactive || newPhase == .background {
           if isViewingCustomDate {
@@ -1484,20 +1505,11 @@ struct ContentView: View {
         }
       }
     }
-    if imageId.isEmpty {
-      GRPCService().renameFood(
-        time: time, userEmail: userEmail, newName: newName, completion: handleResult)
-    } else {
-      GRPCService().modifyFoodRecord(
-        time: time,
-        userEmail: userEmail,
-        percentage: 100,
-        isTryManually: true,
-        imageId: imageId,
-        manualFoodName: newName,
-        completion: handleResult
-      )
-    }
+    FoodScanTracker.shared.submitTryManual(
+      time: time, imageId: imageId, name: newName,
+      onDone: { handleResult(true) },
+      onFailed: { handleResult(false) }
+    )
   }
   
   func addSugarToProduct(time: Int64, foodName: String) {
