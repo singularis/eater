@@ -251,11 +251,16 @@ private struct ProductData: Codable {
   let fats: Double
   let carbohydrates: Double
   let sugar: Double
+  let fiber: Double
+  let saturatedFat: Double
+  let sodiumMg: Double
+  let nutrientsEdited: Bool
   let alternativeNames: [String]
 
   enum CodingKeys: String, CodingKey {
     case time, name, calories, weight, ingredients, healthRating, imageId, addedSugarTsp, extras
     case proteins, fats, carbohydrates, sugar, alternativeNames
+    case fiber, saturatedFat, sodiumMg, nutrientsEdited
   }
 
   init(from product: Product) {
@@ -272,6 +277,10 @@ private struct ProductData: Codable {
     fats = product.fats
     carbohydrates = product.carbohydrates
     sugar = product.sugar
+    fiber = product.fiber
+    saturatedFat = product.saturatedFat
+    sodiumMg = product.sodiumMg
+    nutrientsEdited = product.nutrientsEdited
     alternativeNames = product.alternativeNames
   }
 
@@ -290,6 +299,10 @@ private struct ProductData: Codable {
     fats = try c.decodeIfPresent(Double.self, forKey: .fats) ?? 0
     carbohydrates = try c.decodeIfPresent(Double.self, forKey: .carbohydrates) ?? 0
     sugar = try c.decodeIfPresent(Double.self, forKey: .sugar) ?? 0
+    fiber = try c.decodeIfPresent(Double.self, forKey: .fiber) ?? 0
+    saturatedFat = try c.decodeIfPresent(Double.self, forKey: .saturatedFat) ?? 0
+    sodiumMg = try c.decodeIfPresent(Double.self, forKey: .sodiumMg) ?? 0
+    nutrientsEdited = try c.decodeIfPresent(Bool.self, forKey: .nutrientsEdited) ?? false
     alternativeNames = try c.decodeIfPresent([String].self, forKey: .alternativeNames) ?? []
   }
 
@@ -308,7 +321,18 @@ private struct ProductData: Codable {
       fats: fats,
       carbohydrates: carbohydrates,
       sugar: sugar,
+      fiber: fiber,
+      saturatedFat: saturatedFat,
+      sodiumMg: sodiumMg,
+      nutrientsEdited: nutrientsEdited,
       alternativeNames: alternativeNames
     )
+  }
+}
+
+extension ProductStorageService {
+  /// Decode one cached meal, including older rows that have no nutrient-edit flag.
+  static func product(fromCachedJSON data: Data) throws -> Product {
+    try JSONDecoder().decode(Product.self, from: data)
   }
 }

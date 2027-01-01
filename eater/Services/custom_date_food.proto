@@ -23,6 +23,10 @@ message Dish {
   string image_id = 7;  // MinIO object path for the food photo
   Contains contains = 8;  // proteins / fats / carbohydrates / sugar for this dish
   repeated string alternative_names = 9;  // other short dish names from the same analysis, for "Try manually"
+  // 0 means the server does not know the portion (old backend). 100 is the original meal.
+  int32 portion_percentage = 10;
+  repeated IngredientPortion ingredient_portions = 11;
+  bool nutrients_edited = 12;
 }
 
 message Contains {
@@ -30,6 +34,17 @@ message Contains {
   double fats = 2;
   double proteins = 3;
   double sugar = 4;
+  double fiber = 5;
+  double saturated_fat = 6;
+  double sodium_mg = 7;
+}
+
+// One ingredient of a dish, with the grams the user currently has logged.
+message IngredientPortion {
+  string name = 1;
+  int32 grams = 2;
+  int32 calories = 3;
+  Contains contains = 4;
 }
 
 message TotalForDay {

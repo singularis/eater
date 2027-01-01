@@ -119,6 +119,10 @@ class GRPCService {
             fats: dish.contains.fats,
             carbohydrates: dish.contains.carbohydrates,
             sugar: dish.contains.sugar,
+            fiber: dish.contains.fiber,
+            saturatedFat: dish.contains.saturatedFat,
+            sodiumMg: dish.contains.sodiumMg,
+            nutrientsEdited: dish.nutrientsEdited,
             alternativeNames: dish.alternativeNames
           )
         }
@@ -760,6 +764,66 @@ class GRPCService {
     }
   }
 
+  /// Save a manual nutrient correction. Percentage stays 100 and no other edit is sent.
+  /// One attempt only: HTTP 400 or `success = false` is a failed save.
+  func modifyNutrients(
+    time: Int64,
+    userEmail: String,
+    values: NutrientValues,
+    completion: @escaping (Bool) -> Void
+  ) {
+    var modifyFoodRequest = Eater_ModifyFoodRecordRequest()
+    modifyFoodRequest.time = time
+    modifyFoodRequest.userEmail = userEmail
+    modifyFoodRequest.percentage = 100
+    var override = Eater_NutrientOverride()
+    override.proteins = values.proteins
+    override.fats = values.fats
+    override.carbohydrates = values.carbohydrates
+    override.sugar = values.sugar
+    override.fiber = values.fiber
+    override.saturatedFat = values.saturatedFat
+    override.sodiumMg = values.sodiumMg
+    modifyFoodRequest.nutrientOverride = override
+
+    do {
+      let requestBody = try modifyFoodRequest.serializedData()
+
+      guard
+        var request = createRequest(
+          endpoint: "modify_food_record", httpMethod: "POST", body: requestBody)
+      else {
+        completion(false)
+        return
+      }
+      request.addValue("application/protobuf", forHTTPHeaderField: "Content-Type")
+
+      sendRequest(request: request, retriesLeft: 0) { data, response, error in
+        if error != nil {
+          completion(false)
+          return
+        }
+
+        if let response = response as? HTTPURLResponse {
+          if response.statusCode == 200, let data = data {
+            do {
+              let modifyFoodResponse = try Eater_ModifyFoodRecordResponse(serializedBytes: data)
+              completion(modifyFoodResponse.success)
+            } catch {
+              completion(false)
+            }
+          } else {
+            completion(false)
+          }
+        } else {
+          completion(false)
+        }
+      }
+    } catch {
+      completion(false)
+    }
+  }
+
   /// Asks the backend to re-analyze the already-uploaded photo and suggest a
   /// short list of alternate dish names (for when the LLM misidentified the food).
   func suggestDishNames(
@@ -928,6 +992,10 @@ class GRPCService {
               fats: dish.contains.fats,
               carbohydrates: dish.contains.carbohydrates,
               sugar: dish.contains.sugar,
+              fiber: dish.contains.fiber,
+              saturatedFat: dish.contains.saturatedFat,
+              sodiumMg: dish.contains.sodiumMg,
+              nutrientsEdited: dish.nutrientsEdited,
               alternativeNames: dish.alternativeNames
             )
           }

@@ -12,7 +12,9 @@ struct FoodHealthPopup: View {
   let title: String
   let description: String
   let lines: [HealthComponentLine]
+  let product: Product
   var onExplain: () -> Void
+  var onEditNutrients: () -> Void
 
   @Environment(\.dismiss) private var dismiss
 
@@ -47,6 +49,11 @@ struct FoodHealthPopup: View {
               }
             }
           }
+
+          MealNutritionSection(product: product, onEdit: {
+            onEditNutrients()
+            dismiss()
+          })
 
           Text(loc(
             "rec.disclaimer.text",

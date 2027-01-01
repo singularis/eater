@@ -10,6 +10,7 @@ struct ProductRowView: View {
   let onAddSugar: (Int64, String) -> Void
   var onAddDrinkExtra: ((Int64, String, String) -> Void)? = nil
   var onAddFoodExtra: ((Int64, String, String) -> Void)? = nil
+  var onNutrients: ((Int64, NutrientValues, @escaping (Bool) -> Void) -> Void)? = nil
   let onShareSuccess: () -> Void
   var onDelete: (() -> Void)? = nil
 
@@ -22,6 +23,9 @@ struct ProductRowView: View {
   @State private var showHealthSheet = false
   @State private var healthPopup: FoodHealthPopupModel?
   @State private var openExplainAfterPopup = false
+  @State private var showNutrientSheet = false
+  @State private var openNutrientsAfterPopup = false
+  @State private var openNutrientsAfterExplain = false
   @State private var imageResolveID = 0
 
   private var displayImage: UIImage? {
@@ -245,6 +249,11 @@ struct ProductRowView: View {
       fetchRemoteImageIfNeeded()
     }
     .sheet(item: $healthPopup, onDismiss: {
+      if openNutrientsAfterPopup {
+        openNutrientsAfterPopup = false
+        DispatchQueue.main.async { showNutrientSheet = true }
+        return
+      }
       guard openExplainAfterPopup else { return }
       openExplainAfterPopup = false
       DispatchQueue.main.async { showHealthSheet = true }
@@ -253,12 +262,23 @@ struct ProductRowView: View {
         title: popup.title,
         description: popup.description,
         lines: AlertHelper.componentLines(healthSummary: popup.summary),
-        onExplain: { openExplainAfterPopup = true }
+        product: product,
+        onExplain: { openExplainAfterPopup = true },
+        onEditNutrients: { openNutrientsAfterPopup = true }
       )
     }
-    .sheet(isPresented: $showHealthSheet) {
-      DishHealthSheet(product: product)
+    .sheet(isPresented: $showHealthSheet, onDismiss: {
+      guard openNutrientsAfterExplain else { return }
+      openNutrientsAfterExplain = false
+      DispatchQueue.main.async { showNutrientSheet = true }
+    }) {
+      DishHealthSheet(product: product, onEditNutrients: { openNutrientsAfterExplain = true })
         .environmentObject(authService)
+    }
+    .sheet(isPresented: $showNutrientSheet) {
+      EditNutrientsSheet(product: product) { values, done in
+        onNutrients?(product.time, values, done)
+      }
     }
   }
 

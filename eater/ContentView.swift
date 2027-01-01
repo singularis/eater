@@ -187,6 +187,7 @@ struct ContentView: View {
           onAddSugar: addSugarToProduct,
           onAddDrinkExtra: addExtraToProduct,
           onAddFoodExtra: addExtraToProduct,
+          onNutrients: modifyNutrients,
           onPhotoTap: showFullScreenPhoto,
           deletingProductTime: deletingProductTime,
           onShareSuccess: {
@@ -1580,6 +1581,10 @@ struct ContentView: View {
         fats: item.fats,
         carbohydrates: item.carbohydrates,
         sugar: item.sugar,
+        fiber: item.fiber,
+        saturatedFat: item.saturatedFat,
+        sodiumMg: item.sodiumMg,
+        nutrientsEdited: item.nutrientsEdited,
         alternativeNames: item.alternativeNames
       )
     }
@@ -1641,6 +1646,42 @@ struct ContentView: View {
             message: loc(
             "portion.update_failed.msg", "Failed to update the food portion. Please try again."),
           haptic: .error
+          )
+        }
+      }
+    }
+  }
+
+  func modifyNutrients(
+    time: Int64,
+    values: NutrientValues,
+    completion: @escaping (Bool) -> Void
+  ) {
+    guard let userEmail = authService.userEmail else {
+      AlertHelper.showAlert(
+        title: loc("common.error", "Error"),
+        message: loc(
+          "portion.modify.need_login", "Unable to modify food portion. Please sign in again."))
+      completion(false)
+      return
+    }
+
+    deletingProductTime = time
+    GRPCService().modifyNutrients(time: time, userEmail: userEmail, values: values) { success in
+      DispatchQueue.main.async {
+        self.deletingProductTime = nil
+        completion(success)
+        if success {
+          StatisticsService.shared.invalidateDay(
+            currentViewingDateString.isEmpty ? nil : currentViewingDateString)
+          ProductStorageService.shared.clearCache()
+          self.returnToToday()
+        } else {
+          AlertHelper.showAlert(
+            title: loc("common.update_failed", "Update Failed"),
+            message: loc(
+              "portion.update_failed.msg", "Failed to update the food portion. Please try again."),
+            haptic: .error
           )
         }
       }

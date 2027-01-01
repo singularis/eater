@@ -16,6 +16,11 @@ struct Product: Identifiable, Codable, Equatable {
   let fats: Double
   let carbohydrates: Double
   let sugar: Double
+  let fiber: Double
+  let saturatedFat: Double
+  let sodiumMg: Double
+  /// True after the person saved a manual nutrient correction for this dish.
+  let nutrientsEdited: Bool
   /// Other names the photo analysis considered. Shown instantly in "Try manually".
   var alternativeNames: [String] = []
 
@@ -34,6 +39,10 @@ struct Product: Identifiable, Codable, Equatable {
     fats: Double = 0,
     carbohydrates: Double = 0,
     sugar: Double = 0,
+    fiber: Double = 0,
+    saturatedFat: Double = 0,
+    sodiumMg: Double = 0,
+    nutrientsEdited: Bool = false,
     alternativeNames: [String] = []
   ) {
     self.time = time
@@ -49,6 +58,10 @@ struct Product: Identifiable, Codable, Equatable {
     self.fats = fats
     self.carbohydrates = carbohydrates
     self.sugar = sugar
+    self.fiber = fiber
+    self.saturatedFat = saturatedFat
+    self.sodiumMg = sodiumMg
+    self.nutrientsEdited = nutrientsEdited
     self.alternativeNames = alternativeNames
   }
 
@@ -194,6 +207,7 @@ struct Product: Identifiable, Codable, Equatable {
   private enum CodingKeys: String, CodingKey {
     case time, name, calories, weight, ingredients, healthRating, imageId, addedSugarTsp, extras
     case proteins, fats, carbohydrates, sugar, alternativeNames
+    case fiber, saturatedFat, sodiumMg, nutrientsEdited
   }
 
   init(from decoder: Decoder) throws {
@@ -212,6 +226,10 @@ struct Product: Identifiable, Codable, Equatable {
       fats: try c.decodeIfPresent(Double.self, forKey: .fats) ?? 0,
       carbohydrates: try c.decodeIfPresent(Double.self, forKey: .carbohydrates) ?? 0,
       sugar: try c.decodeIfPresent(Double.self, forKey: .sugar) ?? 0,
+      fiber: try c.decodeIfPresent(Double.self, forKey: .fiber) ?? 0,
+      saturatedFat: try c.decodeIfPresent(Double.self, forKey: .saturatedFat) ?? 0,
+      sodiumMg: try c.decodeIfPresent(Double.self, forKey: .sodiumMg) ?? 0,
+      nutrientsEdited: try c.decodeIfPresent(Bool.self, forKey: .nutrientsEdited) ?? false,
       alternativeNames: try c.decodeIfPresent([String].self, forKey: .alternativeNames) ?? []
     )
   }

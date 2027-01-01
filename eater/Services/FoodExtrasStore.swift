@@ -109,6 +109,10 @@ final class FoodExtrasStore {
         fats: p.fats,
         carbohydrates: p.carbohydrates + Double(sugarTsp) * 5.0,
         sugar: p.sugar + Double(sugarTsp) * 5.0,
+        fiber: p.fiber,
+        saturatedFat: p.saturatedFat,
+        sodiumMg: p.sodiumMg,
+        nutrientsEdited: p.nutrientsEdited,
         alternativeNames: p.alternativeNames
       )
     }

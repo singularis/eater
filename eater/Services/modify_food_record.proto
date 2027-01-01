@@ -12,6 +12,28 @@ message ModifyFoodRecordRequest {
   repeated string manual_components = 7;
   string image_id = 8;  // for try-again: MinIO path to re-trigger analysis
   float added_sugar_tsp = 9;  // Added sugar in teaspoons (1 tsp = ~5g, ~20 cal)
+  // When true, percentage is the target share of the original meal (100 = original),
+  // not a multiplier of the current stored values.
+  bool absolute_percentage = 10;
+  // Replace per-ingredient grams. Empty means "do not change ingredients".
+  repeated IngredientAmount ingredient_amounts = 11;
+  NutrientOverride nutrient_override = 12;
+}
+
+message IngredientAmount {
+  string name = 1;
+  int32 grams = 2;
+}
+
+// Sent alone, with percentage 100, when the user saves the nutrient editor.
+message NutrientOverride {
+  double proteins = 1;
+  double fats = 2;
+  double carbohydrates = 3;
+  double sugar = 4;
+  double fiber = 5;
+  double saturated_fat = 6;
+  double sodium_mg = 7;
 }
 
 message ModifyFoodRecordResponse {
@@ -20,4 +42,4 @@ message ModifyFoodRecordResponse {
 
 service EaterService {
   rpc ModifyFoodRecord (ModifyFoodRecordRequest) returns (ModifyFoodRecordResponse);
-} 
+}

@@ -20,30 +20,120 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-struct Eater_ModifyFoodRecordRequest: Sendable {
+struct Eater_ModifyFoodRecordRequest: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  var time: Int64 = 0
+  var time: Int64 {
+    get {_storage._time}
+    set {_uniqueStorage()._time = newValue}
+  }
 
-  var userEmail: String = String()
+  var userEmail: String {
+    get {_storage._userEmail}
+    set {_uniqueStorage()._userEmail = newValue}
+  }
 
-  var percentage: Int32 = 0
+  var percentage: Int32 {
+    get {_storage._percentage}
+    set {_uniqueStorage()._percentage = newValue}
+  }
 
-  var isTryManually: Bool = false
+  var isTryManually: Bool {
+    get {_storage._isTryManually}
+    set {_uniqueStorage()._isTryManually = newValue}
+  }
 
-  var manualFoodName: String = String()
+  var manualFoodName: String {
+    get {_storage._manualFoodName}
+    set {_uniqueStorage()._manualFoodName = newValue}
+  }
 
-  var manualInsight: String = String()
+  var manualInsight: String {
+    get {_storage._manualInsight}
+    set {_uniqueStorage()._manualInsight = newValue}
+  }
 
-  var manualComponents: [String] = []
+  var manualComponents: [String] {
+    get {_storage._manualComponents}
+    set {_uniqueStorage()._manualComponents = newValue}
+  }
 
   /// for try-again: MinIO path to re-trigger analysis
-  var imageID: String = String()
+  var imageID: String {
+    get {_storage._imageID}
+    set {_uniqueStorage()._imageID = newValue}
+  }
 
   /// Added sugar in teaspoons (1 tsp = ~5g, ~20 cal)
-  var addedSugarTsp: Float = 0
+  var addedSugarTsp: Float {
+    get {_storage._addedSugarTsp}
+    set {_uniqueStorage()._addedSugarTsp = newValue}
+  }
+
+  /// When true, percentage is the target share of the original meal (100 = original),
+  /// not a multiplier of the current stored values.
+  var absolutePercentage: Bool {
+    get {_storage._absolutePercentage}
+    set {_uniqueStorage()._absolutePercentage = newValue}
+  }
+
+  /// Replace per-ingredient grams. Empty means "do not change ingredients".
+  var ingredientAmounts: [Eater_IngredientAmount] {
+    get {_storage._ingredientAmounts}
+    set {_uniqueStorage()._ingredientAmounts = newValue}
+  }
+
+  var nutrientOverride: Eater_NutrientOverride {
+    get {_storage._nutrientOverride ?? Eater_NutrientOverride()}
+    set {_uniqueStorage()._nutrientOverride = newValue}
+  }
+  /// Returns true if `nutrientOverride` has been explicitly set.
+  var hasNutrientOverride: Bool {_storage._nutrientOverride != nil}
+  /// Clears the value of `nutrientOverride`. Subsequent reads from it will return its default value.
+  mutating func clearNutrientOverride() {_uniqueStorage()._nutrientOverride = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+struct Eater_IngredientAmount: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var name: String = String()
+
+  var grams: Int32 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// Sent alone, with percentage 100, when the user saves the nutrient editor.
+struct Eater_NutrientOverride: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var proteins: Double = 0
+
+  var fats: Double = 0
+
+  var carbohydrates: Double = 0
+
+  var sugar: Double = 0
+
+  var fiber: Double = 0
+
+  var saturatedFat: Double = 0
+
+  var sodiumMg: Double = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -68,7 +158,154 @@ fileprivate let _protobuf_package = "Eater"
 
 extension Eater_ModifyFoodRecordRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ModifyFoodRecordRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}time\0\u{3}user_email\0\u{1}percentage\0\u{3}is_try_manually\0\u{3}manual_food_name\0\u{3}manual_insight\0\u{3}manual_components\0\u{3}image_id\0\u{3}added_sugar_tsp\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}time\0\u{3}user_email\0\u{1}percentage\0\u{3}is_try_manually\0\u{3}manual_food_name\0\u{3}manual_insight\0\u{3}manual_components\0\u{3}image_id\0\u{3}added_sugar_tsp\0\u{3}absolute_percentage\0\u{3}ingredient_amounts\0\u{3}nutrient_override\0")
+
+  fileprivate class _StorageClass {
+    var _time: Int64 = 0
+    var _userEmail: String = String()
+    var _percentage: Int32 = 0
+    var _isTryManually: Bool = false
+    var _manualFoodName: String = String()
+    var _manualInsight: String = String()
+    var _manualComponents: [String] = []
+    var _imageID: String = String()
+    var _addedSugarTsp: Float = 0
+    var _absolutePercentage: Bool = false
+    var _ingredientAmounts: [Eater_IngredientAmount] = []
+    var _nutrientOverride: Eater_NutrientOverride? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _time = source._time
+      _userEmail = source._userEmail
+      _percentage = source._percentage
+      _isTryManually = source._isTryManually
+      _manualFoodName = source._manualFoodName
+      _manualInsight = source._manualInsight
+      _manualComponents = source._manualComponents
+      _imageID = source._imageID
+      _addedSugarTsp = source._addedSugarTsp
+      _absolutePercentage = source._absolutePercentage
+      _ingredientAmounts = source._ingredientAmounts
+      _nutrientOverride = source._nutrientOverride
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularInt64Field(value: &_storage._time) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._userEmail) }()
+        case 3: try { try decoder.decodeSingularInt32Field(value: &_storage._percentage) }()
+        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._isTryManually) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._manualFoodName) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._manualInsight) }()
+        case 7: try { try decoder.decodeRepeatedStringField(value: &_storage._manualComponents) }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._imageID) }()
+        case 9: try { try decoder.decodeSingularFloatField(value: &_storage._addedSugarTsp) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._absolutePercentage) }()
+        case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._ingredientAmounts) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._nutrientOverride) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._time != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._time, fieldNumber: 1)
+      }
+      if !_storage._userEmail.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._userEmail, fieldNumber: 2)
+      }
+      if _storage._percentage != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._percentage, fieldNumber: 3)
+      }
+      if _storage._isTryManually != false {
+        try visitor.visitSingularBoolField(value: _storage._isTryManually, fieldNumber: 4)
+      }
+      if !_storage._manualFoodName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._manualFoodName, fieldNumber: 5)
+      }
+      if !_storage._manualInsight.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._manualInsight, fieldNumber: 6)
+      }
+      if !_storage._manualComponents.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._manualComponents, fieldNumber: 7)
+      }
+      if !_storage._imageID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._imageID, fieldNumber: 8)
+      }
+      if _storage._addedSugarTsp.bitPattern != 0 {
+        try visitor.visitSingularFloatField(value: _storage._addedSugarTsp, fieldNumber: 9)
+      }
+      if _storage._absolutePercentage != false {
+        try visitor.visitSingularBoolField(value: _storage._absolutePercentage, fieldNumber: 10)
+      }
+      if !_storage._ingredientAmounts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._ingredientAmounts, fieldNumber: 11)
+      }
+      try { if let v = _storage._nutrientOverride {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Eater_ModifyFoodRecordRequest, rhs: Eater_ModifyFoodRecordRequest) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._time != rhs_storage._time {return false}
+        if _storage._userEmail != rhs_storage._userEmail {return false}
+        if _storage._percentage != rhs_storage._percentage {return false}
+        if _storage._isTryManually != rhs_storage._isTryManually {return false}
+        if _storage._manualFoodName != rhs_storage._manualFoodName {return false}
+        if _storage._manualInsight != rhs_storage._manualInsight {return false}
+        if _storage._manualComponents != rhs_storage._manualComponents {return false}
+        if _storage._imageID != rhs_storage._imageID {return false}
+        if _storage._addedSugarTsp != rhs_storage._addedSugarTsp {return false}
+        if _storage._absolutePercentage != rhs_storage._absolutePercentage {return false}
+        if _storage._ingredientAmounts != rhs_storage._ingredientAmounts {return false}
+        if _storage._nutrientOverride != rhs_storage._nutrientOverride {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Eater_IngredientAmount: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".IngredientAmount"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}grams\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -76,61 +313,86 @@ extension Eater_ModifyFoodRecordRequest: SwiftProtobuf.Message, SwiftProtobuf._M
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularInt64Field(value: &self.time) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.userEmail) }()
-      case 3: try { try decoder.decodeSingularInt32Field(value: &self.percentage) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.isTryManually) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.manualFoodName) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.manualInsight) }()
-      case 7: try { try decoder.decodeRepeatedStringField(value: &self.manualComponents) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.imageID) }()
-      case 9: try { try decoder.decodeSingularFloatField(value: &self.addedSugarTsp) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.grams) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.time != 0 {
-      try visitor.visitSingularInt64Field(value: self.time, fieldNumber: 1)
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
     }
-    if !self.userEmail.isEmpty {
-      try visitor.visitSingularStringField(value: self.userEmail, fieldNumber: 2)
-    }
-    if self.percentage != 0 {
-      try visitor.visitSingularInt32Field(value: self.percentage, fieldNumber: 3)
-    }
-    if self.isTryManually != false {
-      try visitor.visitSingularBoolField(value: self.isTryManually, fieldNumber: 4)
-    }
-    if !self.manualFoodName.isEmpty {
-      try visitor.visitSingularStringField(value: self.manualFoodName, fieldNumber: 5)
-    }
-    if !self.manualInsight.isEmpty {
-      try visitor.visitSingularStringField(value: self.manualInsight, fieldNumber: 6)
-    }
-    if !self.manualComponents.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.manualComponents, fieldNumber: 7)
-    }
-    if !self.imageID.isEmpty {
-      try visitor.visitSingularStringField(value: self.imageID, fieldNumber: 8)
-    }
-    if self.addedSugarTsp.bitPattern != 0 {
-      try visitor.visitSingularFloatField(value: self.addedSugarTsp, fieldNumber: 9)
+    if self.grams != 0 {
+      try visitor.visitSingularInt32Field(value: self.grams, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Eater_ModifyFoodRecordRequest, rhs: Eater_ModifyFoodRecordRequest) -> Bool {
-    if lhs.time != rhs.time {return false}
-    if lhs.userEmail != rhs.userEmail {return false}
-    if lhs.percentage != rhs.percentage {return false}
-    if lhs.isTryManually != rhs.isTryManually {return false}
-    if lhs.manualFoodName != rhs.manualFoodName {return false}
-    if lhs.manualInsight != rhs.manualInsight {return false}
-    if lhs.manualComponents != rhs.manualComponents {return false}
-    if lhs.imageID != rhs.imageID {return false}
-    if lhs.addedSugarTsp != rhs.addedSugarTsp {return false}
+  static func ==(lhs: Eater_IngredientAmount, rhs: Eater_IngredientAmount) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.grams != rhs.grams {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Eater_NutrientOverride: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".NutrientOverride"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}proteins\0\u{1}fats\0\u{1}carbohydrates\0\u{1}sugar\0\u{1}fiber\0\u{3}saturated_fat\0\u{3}sodium_mg\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularDoubleField(value: &self.proteins) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.fats) }()
+      case 3: try { try decoder.decodeSingularDoubleField(value: &self.carbohydrates) }()
+      case 4: try { try decoder.decodeSingularDoubleField(value: &self.sugar) }()
+      case 5: try { try decoder.decodeSingularDoubleField(value: &self.fiber) }()
+      case 6: try { try decoder.decodeSingularDoubleField(value: &self.saturatedFat) }()
+      case 7: try { try decoder.decodeSingularDoubleField(value: &self.sodiumMg) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.proteins.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.proteins, fieldNumber: 1)
+    }
+    if self.fats.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.fats, fieldNumber: 2)
+    }
+    if self.carbohydrates.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.carbohydrates, fieldNumber: 3)
+    }
+    if self.sugar.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.sugar, fieldNumber: 4)
+    }
+    if self.fiber.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.fiber, fieldNumber: 5)
+    }
+    if self.saturatedFat.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.saturatedFat, fieldNumber: 6)
+    }
+    if self.sodiumMg.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.sodiumMg, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Eater_NutrientOverride, rhs: Eater_NutrientOverride) -> Bool {
+    if lhs.proteins != rhs.proteins {return false}
+    if lhs.fats != rhs.fats {return false}
+    if lhs.carbohydrates != rhs.carbohydrates {return false}
+    if lhs.sugar != rhs.sugar {return false}
+    if lhs.fiber != rhs.fiber {return false}
+    if lhs.saturatedFat != rhs.saturatedFat {return false}
+    if lhs.sodiumMg != rhs.sodiumMg {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

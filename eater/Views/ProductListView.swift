@@ -185,6 +185,7 @@ struct ProductListView: View {
   let onAddSugar: (Int64, String) -> Void
   var onAddDrinkExtra: ((Int64, String, String) -> Void)? = nil
   var onAddFoodExtra: ((Int64, String, String) -> Void)? = nil
+  var onNutrients: ((Int64, NutrientValues, @escaping (Bool) -> Void) -> Void)? = nil
   let onPhotoTap: (UIImage?, String) -> Void
   let deletingProductTime: Int64?
   let onShareSuccess: () -> Void
@@ -302,6 +303,7 @@ struct ProductListView: View {
                   onAddSugar: onAddSugar,
                   onAddDrinkExtra: onAddDrinkExtra,
                   onAddFoodExtra: onAddFoodExtra,
+                  onNutrients: onNutrients,
                   onShareSuccess: onShareSuccess,
                   onDelete: { onDelete(product.time) }
                 )

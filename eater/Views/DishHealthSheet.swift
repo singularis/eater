@@ -3,6 +3,7 @@ import SwiftUI
 /// Full-screen explanation for one dish. The short lines stay in the small popup.
 struct DishHealthSheet: View {
   let product: Product
+  var onEditNutrients: (() -> Void)? = nil
 
   @EnvironmentObject private var authService: AuthenticationService
   @Environment(\.dismiss) private var dismiss
@@ -19,6 +20,11 @@ struct DishHealthSheet: View {
             Text(Localization.shared.translateFoodName(product.name))
               .font(.title3.weight(.semibold))
               .foregroundColor(AppTheme.textPrimary)
+
+            MealNutritionSection(product: product, onEdit: onEditNutrients == nil ? nil : {
+              onEditNutrients?()
+              dismiss()
+            })
 
             if explaining {
               HStack(spacing: 8) {
